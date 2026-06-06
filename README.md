@@ -48,7 +48,7 @@ python main.py
 *   **Port:** Runs on `http://localhost:8000`
 *   **Environment (.env):**
     ```env
-    GEMINI_API_KEY=AIzaSyA8u5ES-vSVLxQ0misCe_kimHMdcPSh1zI
+    GEMINI_API_KEY=your_gemini_api_key
     PORT=8000
     ```
 
@@ -60,13 +60,13 @@ cd backend
 bun install
 bun run index.ts
 ```
-*   **Port:** Runs on `http://localhost:5001`
+*   **Port:** Runs on `port`
 *   **Local File Storage:** Uploaded student files are stored in `backend/uploads/`.
 *   **Environment (.env):**
     ```env
-    MONGODB_URI=mongodb://127.0.0.1:27017/m32-grader
+    MONGODB_URI=mongo_db_url
     PORT=5001
-    AI_SERVICE_URL=http://localhost:8000
+    AI_SERVICE_URL=ai_services_url
     ```
 
 ### 4. Next.js Frontend (`frontend`)
