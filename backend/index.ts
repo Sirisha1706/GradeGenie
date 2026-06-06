@@ -5,6 +5,7 @@ import { connectDB } from "./db";
 import authRoutes from "./routes/auth";
 import assignmentRoutes from "./routes/assignments";
 import submissionRoutes from "./routes/submissions";
+import courseRoutes from "./routes/courses";
 
 dotenv.config();
 
@@ -19,6 +20,7 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/assignments", assignmentRoutes);
 app.use("/api/submissions", submissionRoutes);
+app.use("/api/courses", courseRoutes);
 
 // Health Check
 app.get("/health", (req, res) => {

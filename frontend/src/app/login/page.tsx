@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, User, Loader2, ShieldCheck, Zap, BookOpen, Shield, Sparkles, Check } from "lucide-react";
+import { API_BASE_URL } from "@/config";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -39,7 +40,7 @@ export default function LoginPage() {
     const body = isLogin ? { email, password } : { email, password, name };
 
     try {
-      const response = await fetch(`http://localhost:5001${endpoint}`, {
+      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -56,7 +57,7 @@ export default function LoginPage() {
         router.push("/dashboard");
       } else {
         // After successful registration, auto-login
-        const loginResponse = await fetch(`http://localhost:5001/api/auth/login`, {
+        const loginResponse = await fetch(`${API_BASE_URL}/api/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password }),
