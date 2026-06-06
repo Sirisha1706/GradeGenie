@@ -63,15 +63,33 @@ router.post("/upload", upload.array("files"), async (req: Request, res: Response
       let content = "";
 
       // Extract text content based on file type
+      const extractableMimeTypes = [
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/vnd.ms-powerpoint",
+        "image/png",
+        "image/jpeg",
+        "image/jpg",
+        "image/webp"
+      ];
+
+      const lowerFilename = file.originalname.toLowerCase();
+      const isExtractableExt = 
+        lowerFilename.endsWith(".docx") || 
+        lowerFilename.endsWith(".pptx") || 
+        lowerFilename.endsWith(".ppt") || 
+        lowerFilename.match(/\.(png|jpe?g|webp)$/i);
+
       if (file.mimetype === "text/plain") {
         // Read plain text file using Bun's native Bun.file
         content = await Bun.file(file.path).text();
-      } else if (file.mimetype === "application/pdf") {
-        // PDF files will have text extracted by forwarding to the Python AI service
+      } else if (extractableMimeTypes.includes(file.mimetype) || isExtractableExt) {
+        // PDF, DOCX, PPT, and Image files will have text extracted by forwarding to the Python AI service
         try {
           const formData = new FormData();
           const fileBuffer = await Bun.file(file.path).arrayBuffer();
-          const fileBlob = new Blob([fileBuffer], { type: "application/pdf" });
+          const fileBlob = new Blob([fileBuffer], { type: file.mimetype });
           formData.append("file", fileBlob, file.originalname);
 
           const aiServiceUrl = process.env.AI_SERVICE_URL || "http://localhost:8000";
@@ -84,8 +102,8 @@ router.post("/upload", upload.array("files"), async (req: Request, res: Response
             const extractData = await extractResponse.json() as { text: string };
             content = extractData.text;
           } else {
-            console.error(`Failed to extract text from PDF ${file.originalname}:`, await extractResponse.text());
-            content = `[Error extracting PDF text. Please verify Python AI service is running.]`;
+            console.error(`Failed to extract text from file ${file.originalname}:`, await extractResponse.text());
+            content = `[Error extracting text from ${file.originalname}. Please verify Python AI service is running.]`;
           }
         } catch (err) {
           console.error(`Error connecting to AI service for text extraction:`, err);

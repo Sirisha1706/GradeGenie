@@ -19,7 +19,9 @@ import {
   Edit,
   Check,
   X,
-  Plus
+  Plus,
+  Camera,
+  AlertCircle
 } from "lucide-react";
 import { API_BASE_URL } from "@/config";
 
@@ -68,8 +70,12 @@ export default function AssignmentDetailPage() {
   const [gradingAll, setGradingAll] = useState(false);
   
   // UI Panels State
-  const [showUploadPanel, setShowUploadPanel] = useState(false);
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [activeTab, setActiveTab] = useState<"upload" | "photos">("upload");
+  const [stagedFiles, setStagedFiles] = useState<File[]>([]);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   
   // Edit Form State
   const [editTitle, setEditTitle] = useState("");
@@ -84,6 +90,8 @@ export default function AssignmentDetailPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const user = localStorage.getItem("user");
@@ -95,6 +103,33 @@ export default function AssignmentDetailPage() {
     fetchCourses(parsedUser.id);
     fetchAssignmentAndSubmissions();
   }, [assignmentId, router]);
+
+  useEffect(() => {
+    let activeStream: MediaStream | null = null;
+
+    if (showSubmitModal && activeTab === "photos") {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+        .then(stream => {
+          activeStream = stream;
+          setCameraStream(stream);
+          setCameraError(null);
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+        })
+        .catch(err => {
+          console.error("Webcam error:", err);
+          setCameraError("Could not access camera. Please upload an image file instead.");
+        });
+    }
+
+    return () => {
+      if (activeStream) {
+        activeStream.getTracks().forEach(track => track.stop());
+      }
+      setCameraStream(null);
+    };
+  }, [showSubmitModal, activeTab]);
 
   const fetchCourses = async (userId: string) => {
     try {
@@ -141,15 +176,47 @@ export default function AssignmentDetailPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
+  const addFilesToStaging = (files: FileList | null) => {
     if (!files || files.length === 0) return;
+    const filesArray = Array.from(files);
+    const validFiles = filesArray.filter(file => {
+      if (file.size > 10 * 1024 * 1024) {
+        alert(`File ${file.name} exceeds the 10MB limit.`);
+        return false;
+      }
+      return true;
+    });
+    setStagedFiles(prev => [...prev, ...validFiles]);
+  };
+
+  const capturePhoto = () => {
+    if (!videoRef.current) return;
+    const video = videoRef.current;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((blob) => {
+      if (blob) {
+        const photoNum = stagedFiles.filter(f => f.name.startsWith("Photo_")).length + 1;
+        const photoFile = new File([blob], `Photo_Submission_${photoNum}.png`, { type: "image/png" });
+        setStagedFiles(prev => [...prev, photoFile]);
+        showToast("Photo captured!");
+      }
+    }, "image/png");
+  };
+
+  const handleStagedUpload = async () => {
+    if (stagedFiles.length === 0) return;
 
     setUploading(true);
     const formData = new FormData();
     formData.append("assignmentId", assignmentId);
-    for (let i = 0; i < files.length; i++) {
-      formData.append("files", files[i]);
+    for (let i = 0; i < stagedFiles.length; i++) {
+      formData.append("files", stagedFiles[i]);
     }
 
     try {
@@ -160,7 +227,8 @@ export default function AssignmentDetailPage() {
 
       if (res.ok) {
         showToast("Submissions uploaded successfully!");
-        setShowUploadPanel(false);
+        setShowSubmitModal(false);
+        setStagedFiles([]);
         // Reload submissions list
         const subRes = await fetch(`${API_BASE_URL}/api/submissions/assignment/${assignmentId}`);
         if (subRes.ok) {
@@ -175,7 +243,6 @@ export default function AssignmentDetailPage() {
       alert("Error occurred during file upload");
     } finally {
       setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -310,7 +377,8 @@ export default function AssignmentDetailPage() {
   const totalPoints = assignment.rubric.reduce((sum, item) => sum + item.maxPoints, 0);
 
   return (
-    <div className="space-y-8 animate-slideup">
+    <>
+      <div className="space-y-8 animate-slideup">
       {/* Floating Success Toast */}
       {toastMessage && (
         <div className="fixed bottom-5 right-5 bg-slate-900 border border-slate-800 text-white font-semibold text-xs px-4.5 py-3 rounded-2xl shadow-xl z-50 animate-slideup flex items-center gap-2">
@@ -340,7 +408,7 @@ export default function AssignmentDetailPage() {
 
           <div className="flex items-center gap-3">
             <button
-              onClick={() => setShowUploadPanel(!showUploadPanel)}
+              onClick={() => setShowSubmitModal(true)}
               className="flex items-center justify-center gap-2 bg-[#0f9f7d] hover:bg-[#0c8568] px-5 py-2.5 rounded-xl text-white font-bold transition-all cursor-pointer text-sm shadow-sm active:scale-[0.98]"
             >
               <span>Submit Assignment</span>
@@ -356,43 +424,6 @@ export default function AssignmentDetailPage() {
           </div>
         </div>
       </div>
-
-      {/* Sliding Dropzone Submit Panel */}
-      {showUploadPanel && (
-        <div className="bg-white border border-slate-200 rounded-3xl p-6 animate-slideup shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-1 bg-[#0f9f7d]"></div>
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-extrabold text-slate-900 text-base">Bulk Upload Submissions</h3>
-            <button 
-              onClick={() => setShowUploadPanel(false)}
-              className="p-1 text-slate-400 hover:text-slate-750 hover:bg-slate-55 rounded-lg transition-colors cursor-pointer"
-            >
-              <X className="h-4.5 w-4.5" />
-            </button>
-          </div>
-
-          <div 
-            onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-slate-200 hover:border-[#0f9f7d] bg-slate-50/20 hover:bg-[#0f9f7d]/5 rounded-2xl p-8 text-center cursor-pointer transition-all flex flex-col items-center justify-center h-48 group shadow-xs"
-          >
-            <input
-              type="file"
-              ref={fileInputRef}
-              multiple
-              accept=".txt,.pdf"
-              onChange={handleFileUpload}
-              className="hidden"
-            />
-            <div className="p-3 bg-emerald-50 rounded-xl text-[#0f9f7d] mb-3 group-hover:scale-105 transition-transform">
-              {uploading ? <Loader2 className="h-5.5 w-5.5 animate-spin" /> : <Upload className="h-5.5 w-5.5" />}
-            </div>
-            <h4 className="font-bold text-slate-800 text-sm">Upload Student Files</h4>
-            <p className="text-slate-400 font-semibold text-xs mt-1 max-w-xs leading-relaxed">
-              Select PDFs or TXT papers to upload. GradeGenie will extract student names from file titles automatically.
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* Assignment Details Box */}
       <div className="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xs relative">
@@ -540,6 +571,8 @@ export default function AssignmentDetailPage() {
             })}
           </div>
         )}
+      </div>
+
       </div>
 
       {/* EDIT ASSIGNMENT MODAL */}
@@ -699,7 +732,7 @@ export default function AssignmentDetailPage() {
                 <button
                   type="button"
                   onClick={() => setShowEditModal(false)}
-                  className="px-4 py-2 border border-slate-250 hover:bg-slate-50 text-sm font-semibold rounded-xl text-slate-650 transition-colors cursor-pointer"
+                  className="px-4 py-2 border border-slate-250 hover:bg-slate-55 text-sm font-semibold rounded-xl text-slate-650 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -715,6 +748,213 @@ export default function AssignmentDetailPage() {
           </div>
         </div>
       )}
-    </div>
+
+      {/* SUBMIT ASSIGNMENT MODAL */}
+      {showSubmitModal && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-fadein">
+          <div className="bg-white border border-slate-100 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl relative flex flex-col max-h-[90vh] animate-slideup">
+            <div className="absolute top-0 left-0 w-full h-1 bg-[#0f9f7d]"></div>
+            
+            <div className="px-6 pt-6 pb-4 border-b border-slate-50 flex items-start justify-between shrink-0">
+              <div className="flex flex-col gap-1 pr-6">
+                <h3 className="text-lg font-bold text-slate-900">Submit Assignment</h3>
+                <p className="text-xs text-slate-400 font-semibold leading-relaxed">
+                  Upload your completed assignment. You can upload files or take photos.
+                </p>
+              </div>
+              <button 
+                onClick={() => {
+                  setShowSubmitModal(false);
+                  setStagedFiles([]);
+                }}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-650 hover:bg-slate-55 cursor-pointer transition-all shrink-0"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="px-6 py-2 shrink-0">
+              <div className="bg-slate-100 p-1 rounded-2xl flex gap-1 w-full max-w-sm mx-auto">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("upload")}
+                  className={`flex-1 py-2 rounded-xl text-xs font-black text-center transition-all cursor-pointer ${
+                    activeTab === "upload"
+                      ? "bg-white text-slate-800 shadow-sm"
+                      : "text-slate-450 hover:text-slate-800"
+                  }`}
+                >
+                  Upload Files
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("photos")}
+                  className={`flex-1 py-2 rounded-xl text-xs font-black text-center transition-all cursor-pointer ${
+                    activeTab === "photos"
+                      ? "bg-white text-slate-800 shadow-sm"
+                      : "text-slate-450 hover:text-slate-800"
+                  }`}
+                >
+                  Take Photos
+                </button>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 flex-1 overflow-y-auto space-y-4">
+              {/* Upload Tab */}
+              {activeTab === "upload" && (
+                <div 
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.currentTarget.classList.add("border-[#0f9f7d]", "bg-[#0f9f7d]/5");
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    e.currentTarget.classList.remove("border-[#0f9f7d]", "bg-[#0f9f7d]/5");
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.currentTarget.classList.remove("border-[#0f9f7d]", "bg-[#0f9f7d]/5");
+                    addFilesToStaging(e.dataTransfer.files);
+                  }}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="border-2 border-dashed border-slate-200 hover:border-[#0f9f7d] bg-slate-50/10 hover:bg-[#0f9f7d]/5 rounded-2xl p-8 text-center cursor-pointer transition-all flex flex-col items-center justify-center h-48 group shadow-xs"
+                >
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    multiple
+                    accept=".txt,.pdf,.docx,.ppt,.pptx,.png,.jpg,.jpeg"
+                    onChange={(e) => addFilesToStaging(e.target.files)}
+                    className="hidden"
+                  />
+                  <div className="p-3 bg-emerald-50 rounded-xl text-[#0f9f7d] mb-3 group-hover:scale-105 transition-transform">
+                    <Upload className="h-5.5 w-5.5" />
+                  </div>
+                  <h4 className="font-extrabold text-slate-800 text-sm">Click to upload or drag and drop</h4>
+                  <p className="text-slate-400 font-semibold text-[10px] mt-1 max-w-xs leading-relaxed uppercase tracking-wider">
+                    PDF, DOCX, PPT, Images (Max 10MB)
+                  </p>
+                </div>
+              )}
+
+              {/* Photos Tab */}
+              {activeTab === "photos" && (
+                <div className="space-y-4">
+                  {cameraError ? (
+                    <div className="border border-slate-200 bg-slate-50/50 rounded-2xl p-6 text-center flex flex-col items-center justify-center min-h-[220px]">
+                      <Camera className="h-10 w-10 text-slate-450 mb-2" />
+                      <h4 className="font-extrabold text-slate-700 text-sm">Camera Stream Unreachable</h4>
+                      <p className="text-xs text-slate-450 font-semibold mt-1 max-w-xs leading-normal">
+                        {cameraError}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => cameraInputRef.current?.click()}
+                        className="mt-4 px-4 py-2 bg-white border border-slate-250 text-slate-700 hover:bg-slate-55 text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer animate-pulse"
+                      >
+                        Select Photo File
+                      </button>
+                      <input
+                        type="file"
+                        ref={cameraInputRef}
+                        accept="image/*"
+                        capture="environment"
+                        onChange={(e) => addFilesToStaging(e.target.files)}
+                        className="hidden"
+                      />
+                    </div>
+                  ) : (
+                    <div className="relative aspect-video bg-slate-950 rounded-2xl overflow-hidden shadow-inner flex items-center justify-center min-h-[220px]">
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
+                        <button
+                          type="button"
+                          onClick={capturePhoto}
+                          className="h-14 w-14 bg-white hover:bg-slate-100 rounded-full border-4 border-slate-200/60 shadow-xl flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                          title="Capture Photo"
+                        >
+                          <div className="h-7 w-7 bg-red-650 rounded-full" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Staged list */}
+              {stagedFiles.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-slate-50">
+                  <div className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                    Staged files ({stagedFiles.length})
+                  </div>
+                  <div className="space-y-2 max-h-[160px] overflow-y-auto pr-1">
+                    {stagedFiles.map((file, idx) => {
+                      const isImg = file.type.startsWith("image/");
+                      return (
+                        <div key={idx} className="flex items-center justify-between bg-slate-50 border border-slate-150/50 rounded-xl p-2.5 shadow-2xs">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="p-2 bg-white border border-slate-150 rounded-lg text-slate-500">
+                              {isImg ? <Camera className="h-4 w-4 text-[#0f9f7d]" /> : <FileText className="h-4 w-4" />}
+                            </div>
+                            <div className="truncate text-xs font-bold text-slate-750 max-w-[220px]">
+                              {file.name}
+                            </div>
+                            <span className="text-[10px] text-slate-400 font-bold shrink-0">
+                              ({(file.size / 1024).toFixed(1)} KB)
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setStagedFiles(prev => prev.filter((_, i) => i !== idx))}
+                            className="p-1.5 text-slate-400 hover:text-red-650 hover:bg-red-55 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3 shrink-0 rounded-b-3xl">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSubmitModal(false);
+                  setStagedFiles([]);
+                }}
+                className="px-4 py-2 border border-slate-250 hover:bg-slate-100 text-xs font-bold rounded-xl text-slate-650 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={stagedFiles.length === 0 || uploading}
+                onClick={handleStagedUpload}
+                className="px-5 py-2.5 bg-[#0f9f7d] hover:bg-[#0c8568] disabled:bg-slate-100 text-white disabled:text-slate-400 text-xs font-black rounded-xl transition-all cursor-pointer flex items-center gap-2 shadow-xs disabled:cursor-not-allowed"
+              >
+                {uploading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Uploading...</span>
+                  </>
+                ) : (
+                  <span>Upload</span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

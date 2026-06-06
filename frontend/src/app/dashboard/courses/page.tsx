@@ -184,7 +184,8 @@ export default function CoursesPage() {
   }
 
   return (
-    <div className="space-y-6 animate-slideup">
+    <>
+      <div className="space-y-6 animate-slideup">
       {/* Quick Overall Summary Stats row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <div className="bg-white border border-slate-150 rounded-2xl p-5 flex items-center gap-5 shadow-xs">
@@ -319,6 +320,8 @@ export default function CoursesPage() {
         </div>
       )}
 
+      </div>
+
       {/* NEW COURSE MODAL */}
       {showCourseModal && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 animate-fadein p-4">
@@ -414,6 +417,6 @@ export default function CoursesPage() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

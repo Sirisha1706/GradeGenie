@@ -4,6 +4,38 @@ import Assignment from "../models/Assignment";
 
 const router = Router();
 
+// Generate syllabus using Python AI service
+router.post("/generate-syllabus", async (req: Request, res: Response) => {
+  try {
+    const { prompt, additionalInfo } = req.body;
+    if (!prompt) {
+      return res.status(400).json({ error: "Missing required field: prompt" });
+    }
+
+    const aiServiceUrl = process.env.AI_SERVICE_URL || "http://localhost:8000";
+    const aiRes = await fetch(`${aiServiceUrl}/generate-syllabus`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt,
+        additional_info: additionalInfo || ""
+      })
+    });
+
+    if (aiRes.ok) {
+      const data = await aiRes.json();
+      return res.json(data);
+    } else {
+      const errText = await aiRes.text();
+      console.error("AI service syllabus error:", errText);
+      return res.status(502).json({ error: `AI Service Error: ${errText}` });
+    }
+  } catch (error: any) {
+    console.error("Syllabus generation route error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+});
+
 // Create new course
 router.post("/", async (req: Request, res: Response) => {
   try {

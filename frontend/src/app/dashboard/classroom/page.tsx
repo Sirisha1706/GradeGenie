@@ -216,7 +216,8 @@ export default function ClassroomPage() {
   const classesList = ["All Classes", "English 101", "History 202", "Math 303", "Science 404"];
 
   return (
-    <div className="space-y-6 animate-slideup">
+    <>
+      <div className="space-y-6 animate-slideup">
       {/* Header Row matching screenshot */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
@@ -566,6 +567,8 @@ export default function ClassroomPage() {
         </div>
       )}
 
+      </div>
+
       {/* MODAL: ADD STUDENT */}
       {showAddStudentModal && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 animate-fadein p-4">
@@ -816,7 +819,6 @@ export default function ClassroomPage() {
           </div>
         </div>
       )}
-
-    </div>
+    </>
   );
 }
