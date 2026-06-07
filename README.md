@@ -45,11 +45,11 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
 python main.py
 ```
-*   **Port:** Runs on `http://localhost:8000`
+*   **Port:** Runs on `port`
 *   **Environment (.env):**
     ```env
     GEMINI_API_KEY=your_gemini_api_key
-    PORT=8000
+    PORT=port
     ```
 
 ### 3. Bun Express Backend (`backend`)
@@ -65,7 +65,7 @@ bun run index.ts
 *   **Environment (.env):**
     ```env
     MONGODB_URI=mongo_db_url
-    PORT=5001
+    PORT=port
     AI_SERVICE_URL=ai_services_url
     ```
 
@@ -77,7 +77,7 @@ cd frontend
 npm install
 npm run dev
 ```
-*   **Port:** Runs on `http://localhost:3000`
+*   **Port:** Runs on `backend_api_url`
 
 ---
 
