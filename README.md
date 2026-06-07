@@ -81,11 +81,28 @@ npm run dev
 
 ---
 
-## How to Test and Stand Out Features
+## Core Enhancements & Standout Features
 
-1.  **Create an Assignment & Rubric:** Sign in or register. Click **New Assignment** on the dashboard. Enter instructions (e.g. *"Write a 3-paragraph essay about the causes of the American Civil War."*). Add rubric criteria (e.g., *Clarity*, *Historical Accuracy*, *Syntax*) with max point thresholds.
-2.  **Bulk File Upload:** Go into the assignment details. Drag and drop multiple `.txt` or `.pdf` files.
-    *   *Tip:* Filenames are parsed to infer student names (e.g. `Sirisha_Sadhu_History_Essay.pdf` gets saved under the name `Sirisha Sadhu`).
-3.  **Run AI Bulk Grader:** Click **Run Bulk AI Grader**. The backend will queue the documents, extract text, call the Python AI pipeline, and output inline reviews.
-4.  **Verify AI Relevance Filter:** Upload an off-topic document (e.g. a cooking recipe or coding script). The Relevance Filter will catch it, reject the paper, set status to `Off-Topic`, set the score to `0`, and write a rejection explanation.
-5.  **Review & Override:** Open the student's report. Scroll through their text on the left to see color-coded highlighted comments (errors, suggestions, praise). On the right, check the score breakdown. Turn on **Override Grade** to modify scores or comments manually and save.
+### 1. Course Creation & Syllabus Tabs Redesign
+- **Course Details & Syllabus Steps**: Separated the flow into standard setup tabs.
+- **AI Syllabus Generator**: Integrated prompts guided by your description. It connects to the FastAPI Python service to output structured learning objectives, required materials, grading policies, weekly schedule modules, and class rules.
+- **Collapsible Edit Page**: Shows accordions inside a unified bordered card with dividers. Stacked course fields vertically and provided clean close/remove `X` buttons next to list inputs.
+- **Syllabus Formatting**: Auto-formats details cleanly before committing to the MongoDB course database (saving directly inside the description field).
+
+### 2. Submit Assignment webcam modal
+- **Files & Photos staging**: Replaced simple upload fields with a dialog modal. Allows staging multiple text/PDF files alongside live snapshots captured directly via the device webcam in a single unified upload batch.
+- **Full Viewport Overlay**: Solved stacking context constraints so overlays darken the entire browser window (including headers and sidebars).
+
+### 3. Robust AI microservice fallbacks
+- **Leaked API key protection**: Wrapped FastAPI routes in try-except blocks. If the configured Gemini API key fails/revokes, the microservice gracefully logs the error and returns high-quality mock rubrics, grades, and syllabi.
+- **Immediate logs flush**: Configured prints with `flush=True` to immediately push diagnostic logging to standard out.
+
+---
+
+## How to Test
+
+1.  **Create a Course & Generate Syllabus:** Go to **Courses** -> **Create New Course**. Fill in details and click **Continue to Syllabus**. Click **Generate Syllabus**. Review mock/AI syllabus topics in the Edit tab, expand accordions, add items, click **Continue**, and save.
+2.  **Create an Assignment & Rubric:** Click **New Assignment**. Enter instructions and add criteria.
+3.  **Submit Files & Take Photos:** Go to the assignment details page. Click **Submit Assignment**. In **Upload Files**, stage local documents. In **Take Photos**, grant camera access, click the capture button to snapshot paper copies, and click **Upload**.
+4.  **Run AI Bulk Grader:** Click **Run Bulk AI Grader** to grade all submissions using the multi-agent relevance and evaluator agents pipeline.
+5.  **Review & Override:** Check the split screen report to see marked inline commentary and override grading scores as needed.
