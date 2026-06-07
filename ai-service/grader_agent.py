@@ -221,7 +221,7 @@ def grade_submission(
         
         return final_grade
     except Exception as e:
-        print(f"Error during grading process: {e}. Using offline fallback grader.")
+        print(f"Error during grading process: {e}. Using offline fallback grader.", flush=True)
         max_score = sum([float(r['maxPoints']) for r in rubric])
         
         criteria_scores = []

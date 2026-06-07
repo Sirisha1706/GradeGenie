@@ -96,7 +96,7 @@ async def extract_text(file: UploadFile = File(...)):
                 response = model.generate_content([prompt, image_part])
                 return {"text": response.text.strip()}
             except Exception as ocr_err:
-                print(f"Gemini OCR failed: {ocr_err}. Falling back to OCR mock text.")
+                print(f"Gemini OCR failed: {ocr_err}. Falling back to OCR mock text.", flush=True)
                 return {"text": "Submission OCR Text Fallback:\nThis is a mock OCR text generated because the Gemini API key has been disabled or is unavailable. The student's submission image was successfully uploaded, parsed, and staged for grading."}
 
         # Plain text fallback
@@ -107,7 +107,7 @@ async def extract_text(file: UploadFile = File(...)):
             raise HTTPException(status_code=400, detail=f"Unsupported file format: {filename} ({mime_type})")
 
     except Exception as e:
-        print(f"Error during text extraction for {file.filename}: {e}")
+        print(f"Error during text extraction for {file.filename}: {e}", flush=True)
         raise HTTPException(status_code=500, detail=f"Text extraction failed: {str(e)}")
 
 @app.post("/grade", response_model=GradingResult)
@@ -125,7 +125,7 @@ def grade(req: GradingRequest):
         )
         return result
     except Exception as e:
-        print(f"Error during grading process: {e}")
+        print(f"Error during grading process: {e}", flush=True)
         raise HTTPException(status_code=500, detail=str(e))
 
 class SyllabusGenerationRequest(BaseModel):
@@ -147,8 +147,8 @@ class SyllabusGenerationResponse(BaseModel):
 @app.post("/generate-syllabus", response_model=SyllabusGenerationResponse)
 def generate_syllabus(req: SyllabusGenerationRequest):
     try:
-        model = genai.GenerativeModel("gemini-1.5-flash")
         
+        model = genai.GenerativeModel("models/gemini-2.5-flash")
         system_instruction = """
         You are an expert curriculum designer.
         Based on the user's prompt and additional information, generate a comprehensive syllabus.
@@ -168,10 +168,11 @@ def generate_syllabus(req: SyllabusGenerationRequest):
                 temperature=0.7
             )
         )
+        print("AI Response for Course Generation:\n", response.text, flush=True)
         return SyllabusGenerationResponse.model_validate_json(response.text)
     except Exception as e:
-        print(f"Error during syllabus generation: {e}. Using offline fallback syllabus.")
-        return SyllabusGenerationResponse(
+        print(f"Error during syllabus generation: {e}. Using offline fallback syllabus.", flush=True)
+        fallback_res = SyllabusGenerationResponse(
             learningObjectives=[
                 "Understand the foundational concepts and key terminology of this subject",
                 "Develop critical analytical skills to solve domain-specific problems",
@@ -188,6 +189,8 @@ def generate_syllabus(req: SyllabusGenerationRequest):
             ],
             coursePolicies="Regular attendance is expected. Assignments submitted late will incur a penalty of 10% per day. Academic integrity must be upheld; plagiarism will result in zero points."
         )
+        print("Offline Fallback Syllabus:\n", fallback_res.model_dump_json(indent=2), flush=True)
+        return fallback_res
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "8000"))

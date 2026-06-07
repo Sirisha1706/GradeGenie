@@ -199,32 +199,32 @@ export default function CreateCoursePage() {
 
     setSaveLoading(true);
     try {
-      // Build a beautiful formatted markdown format for the description field
+      // Build a clean description format with simple bold headings and no special list/header characters
       let fullDescription = `${courseDesc}\n\n`;
-      fullDescription += `### Syllabus Details\n`;
-      fullDescription += `*   **Instructor**: ${instructorName}\n`;
-      fullDescription += `*   **Term**: ${term}\n\n`;
+      fullDescription += `Syllabus Details\n`;
+      fullDescription += `Instructor: ${instructorName}\n`;
+      fullDescription += `Term: ${term}\n\n`;
       
       if (learningObjectives.length > 0) {
-        fullDescription += `#### Learning Objectives\n`;
-        fullDescription += learningObjectives.filter(obj => obj.trim() !== "").map(obj => `- ${obj}`).join("\n") + "\n\n";
+        fullDescription += `Learning Objectives\n`;
+        fullDescription += learningObjectives.filter(obj => obj.trim() !== "").map(obj => `${obj}`).join("\n") + "\n\n";
       }
       
       if (requiredMaterials) {
-        fullDescription += `#### Required Materials\n${requiredMaterials}\n\n`;
+        fullDescription += `Required Materials\n${requiredMaterials}\n\n`;
       }
       
       if (gradingPolicy) {
-        fullDescription += `#### Grading Policy\n${gradingPolicy}\n\n`;
+        fullDescription += `Grading Policy\n${gradingPolicy}\n\n`;
       }
       
       if (weeklySchedule.length > 0) {
-        fullDescription += `#### Weekly Schedule\n`;
-        fullDescription += weeklySchedule.map(w => `*   **Week ${w.week}: ${w.topic}** - ${w.description}`).join("\n") + "\n\n";
+        fullDescription += `Weekly Schedule\n`;
+        fullDescription += weeklySchedule.map(w => `Week ${w.week}: ${w.topic} - ${w.description}`).join("\n") + "\n\n";
       }
       
       if (coursePolicies) {
-        fullDescription += `#### Course Policies\n${coursePolicies}\n\n`;
+        fullDescription += `**Course Policies**\n${coursePolicies}\n\n`;
       }
 
       const res = await fetch(`${API_BASE_URL}/api/courses`, {
