@@ -41,7 +41,7 @@ class GradingResult(BaseModel):
 
 # Agent 1: Relevance Filter Agent
 def run_relevance_agent(assignment_title: str, assignment_description: str, submission_content: str) -> RelevanceAnalysis:
-    model = genai.GenerativeModel("gemini-1.5-flash")
+    model = genai.GenerativeModel("models/gemini-2.5-flash")
     prompt = f"""
     You are the 'Relevance Filter Agent' for an automated grading system.
     Your task is to analyze if the student's submission is on-topic and relevant to the assignment requirements.
@@ -75,7 +75,7 @@ def run_evaluator_agent(
     rubric: List[dict],
     submission_content: str
 ) -> RawEvaluation:
-    model = genai.GenerativeModel("gemini-1.5-flash")
+    model = genai.GenerativeModel("models/gemini-2.5-flash")
     
     formatted_rubric = "\n".join([
         f"- Criteria: '{r['criteriaName']}' | Max Points: {r['maxPoints']} | Description: {r['description']}"
@@ -129,7 +129,7 @@ def run_critic_agent(
     relevance: RelevanceAnalysis,
     raw_eval: RawEvaluation
 ) -> GradingResult:
-    model = genai.GenerativeModel("gemini-1.5-flash")
+    model = genai.GenerativeModel("models/gemini-2.5-flash")
     
     max_score = sum([float(r['maxPoints']) for r in rubric])
     formatted_rubric = "\n".join([

@@ -81,7 +81,7 @@ async def extract_text(file: UploadFile = File(...)):
         # Image OCR parsing using Gemini
         elif mime_type.startswith("image/") or ext in [".png", ".jpg", ".jpeg", ".webp"]:
             try:
-                model = genai.GenerativeModel("gemini-1.5-flash")
+                model = genai.GenerativeModel("models/gemini-2.5-flash")
                 image_part = {
                     "mime_type": mime_type if mime_type.startswith("image/") else f"image/{ext.replace('.', '')}",
                     "data": contents
